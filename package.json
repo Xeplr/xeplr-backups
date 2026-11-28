@@ -1,6 +1,6 @@
 {
   "name": "@xeplr/backups",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Database and folder backups to S3 for xeplr apps — @xeplr/jobs actions, saved logins encrypted, a folder backup that never leaves the app's own data folder",
   "main": "index.js",
   "files": [
