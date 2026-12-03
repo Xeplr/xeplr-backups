@@ -120,6 +120,7 @@ Side-rail items by key: `Jobs` (`@xeplr/jobs`' menu row) and `Backup connections
 | `migrationsDir`, `authMigrationsDir` | The table, and the permissions. |
 | `actions` | `{ backupDatabase, backupFolder }`, the action modules. |
 | `connections` | The saved logins: `all`, `get`, `add`, `edit`, `remove`, `resolve`, `databasesOn`, `test`, `checked`, `shown`. |
+| `catalog` | What `router()` serves, by group — mount the two together (see [Every route is registered](#every-route-is-registered)). |
 | `API` | The four api names the router checks. |
 | `databasesOf`, `foldersOf`, `keyFor` | What a job names, and where a backup goes. |
 
@@ -135,6 +136,23 @@ Side-rail items by key: `Jobs` (`@xeplr/jobs`' menu row) and `Backup connections
 | `GET /servers`, `/buckets` | The option lists for the jobs' dropdowns. |
 | `GET /databases?connectionInfoId=` | That server's databases (its own system ones left out), each row with `connectionId` — `@xeplr/ui-jobs` filters a dependent list by it. |
 
+### Every route is registered
+
+`backups.catalog` lists every route `router()` serves, with its group. Mount the two together with `@xeplr/base-apis` 3.3 and each route is registered with **your** auth at startup, with your prefix in front (`/api/monitor/connections/:id/test`), mapped to Super Admin only:
+
+```js
+createApp(port, 'my-app', { routes: { '/api/monitor/connections': { router: backups.router({ requireApi }), catalog: backups.catalog } } })
+```
+
+Nothing to copy and no path rows to write: the same package under two prefixes gets the right rows in each. The groups are the ones `authMigrationsDir` gives its label rows, so the roles it grants (Super Admin, CompanyAdmin, Admin) cover the paths too.
+
+| group | routes |
+|---|---|
+| `backups:view` | `GET /`, `/servers`, `/buckets`, `/databases`; `POST /:id/test` |
+| `backups:manage` | `POST /`, `PATCH /:id`, `DELETE /:id` |
+
+Menu: `Backup connections` (`backups:view`). `test/catalog.test.js` lists the real router and fails when a route is missing from the catalog, or the catalog names one that does not exist.
+
 ## Rules, and why
 
 | rule | why |
@@ -145,7 +163,7 @@ Side-rail items by key: `Jobs` (`@xeplr/jobs`' menu row) and `Backup connections
 
 ## Tests
 
-`npm test` — the logins as typed (server logins, a bucket the key may only write to, secrets never shown), both actions run exactly as jobs hands them over (ids swapped and removed), several items with one failing, where each backup goes, the forms, the migrations' names and insert-if-absent rows, and that the installed `@xeplr/actions` has the steps they run.
+`npm test` — the logins as typed (server logins, a bucket the key may only write to, secrets never shown), both actions run exactly as jobs hands them over (ids swapped and removed), several items with one failing, where each backup goes, the forms, the migrations' names and insert-if-absent rows, that the installed `@xeplr/actions` has the steps they run, and (`test/catalog.test.js`, via devDependency `@xeplr/auth`'s `catalogCheck`) that `catalog` is exactly the routes the real router serves, each with a declared group.
 
 ## License
 

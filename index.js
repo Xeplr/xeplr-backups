@@ -15,7 +15,7 @@
 //   - runs migrationsDir in its own database, and authMigrationsDir in its auth
 //     database (XEPLR_AUTH_MIGRATIONS);
 //   - passes resolveConnection to jobs.init, then calls register(jobs);
-//   - mounts router({ requireApi }) under /api;
+//   - mounts router({ requireApi }) under /api, with catalog beside it (base-apis 3.3);
 //   - gives registerJobsUI optionSources(<where the router is, from the jobs apiBase>).
 var path = require('path');
 var connections = require('./lib/connections');
@@ -83,6 +83,7 @@ module.exports = {
   jobsUsing: jobsUsing,
   actions: { backupDatabase: database.action, backupFolder: folders.action },
   connections: connections,
+  catalog: require('./lib/catalog'),
   API: routes.API,
   OPTIONS: database.OPTIONS,
   databasesOf: database.databasesOf,
