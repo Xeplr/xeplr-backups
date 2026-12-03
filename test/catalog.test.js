@@ -38,6 +38,17 @@ test('the catalog groups are the ones migrations-auth gives the label rows', fun
   catalog.groups.forEach(function(g) { assert.ok(sql.indexOf("'" + g + "'") >= 0, g + ' in backups_0001_access.sql'); });
 });
 
+test('every label is a row in migrations-auth, in the route\'s own group', function() {
+  var sql = require('fs').readFileSync(require('path').join(__dirname, '../migrations-auth/backups_0001_access.sql'), 'utf8');
+  var rows = {};
+  var re = /\('([^']+)',\s*'(backups:[a-z]+)'\)/g, m;
+  while ((m = re.exec(sql))) rows[m[1]] = m[2];
+  catalog.routes.forEach(function(r) {
+    assert.ok(r.label, r.method + ' ' + r.path + ' has a label');
+    assert.equal(rows[r.label], r.group, r.method + ' ' + r.path + ' → ' + r.label);
+  });
+});
+
 test('the package exports it beside router()', function() {
   assert.equal(backups.catalog, catalog);
 });
