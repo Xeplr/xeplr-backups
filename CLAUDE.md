@@ -12,6 +12,7 @@ builtins — this package only chains them. The Connections page UI is `@xeplr/u
 - `lib/folders.js` — `backup-folder` action, `foldersOf()`, `MAX_FOLDERS`
 - `lib/upload.js` — `sendAway()` (s3-upload then delete local file in `finally`), `keyFor()` (`<prefix>/<hostname>/<parts…>/<file>`), `eachInTurn()` (one failure does not stop the rest), `failed()`
 - `lib/router.js` — `router({ requireApi, jobsUsing, audit? })`, `API` (permission names)
+- `lib/catalog.js` — every route `lib/router.js` serves with its group (`backups:view|manage`, the label rows' groups) + the menu; exported as `catalog`, registered with the host's auth by base-apis `createApp` routes `{ router, catalog }`
 - `migrations/backups_0001_connections.sql` — the table (host's own DB)
 - `migrations-auth/backups_0001_access.sql` — `menus` 'Backup connections', `apis` rows (`backups:view` / `backups:manage`), role mappings (Super Admin, CompanyAdmin, Admin)
 
@@ -25,7 +26,7 @@ builtins — this package only chains them. The Connections page UI is `@xeplr/u
 - Where backups land in S3 → `lib/upload.js → keyFor()` / `sendAway()`
 - Connection validation (ports, bucket/region rules) → `lib/connections.js → checked()`
 - Which DBs are offered → `databasesOn()` and `SYSTEM_DATABASES`
-- New route → `lib/router.js` + a NEW `API` name + a NEW `migrations-auth/backups_000N_*.sql` with its `apis` row and role mappings (same change)
+- New route → `lib/router.js` + its line in `lib/catalog.js` (`test/catalog.test.js` fails otherwise) + a NEW `API` name + a NEW `migrations-auth/backups_000N_*.sql` with its `apis` row and role mappings (same change)
 - Table change → NEW `migrations/backups_000N_*.sql`
 - Dropdown URLs → `index.js → optionSources()`
 
@@ -40,4 +41,4 @@ builtins — this package only chains them. The Connections page UI is `@xeplr/u
 - Peers `@xeplr/actions`, `@xeplr/db`, `express` come from the HOST.
 
 ## Test
-- `npm test` (`node --test --test-concurrency=1 test/*.test.js`) — no DB needed; `test/actions.test.js` sets a temp `XEPLR_DATA_DIR` and fakes `actions.runAction`. `connections.test.js` covers `checked()`/`shown()`, `register.test.js` the wiring + migrations. No test hits a real DB or S3.
+- `npm test` (`node --test --test-concurrency=1 test/*.test.js`) — no DB needed; `test/actions.test.js` sets a temp `XEPLR_DATA_DIR` and fakes `actions.runAction`. `connections.test.js` covers `checked()`/`shown()`, `register.test.js` the wiring + migrations, `catalog.test.js` catalog == real router (devDep `@xeplr/auth` `catalogCheck`). No test hits a real DB or S3.
