@@ -151,6 +151,8 @@ Nothing to copy and no path rows to write: the same package under two prefixes g
 | `backups:view` | `GET /`, `/servers`, `/buckets`, `/databases`; `POST /:id/test` |
 | `backups:manage` | `POST /`, `PATCH /:id`, `DELETE /:id` |
 
+Each route also carries `label`, the label row that guards it today (`List backup connections`, `Test a backup connection`, `Save a backup connection`, `Remove a backup connection`): with `@xeplr/auth` 1.11 its path row copies exactly that row's role grants, not the whole group's.
+
 Menu: `Backup connections` (`backups:view`). `test/catalog.test.js` lists the real router and fails when a route is missing from the catalog, or the catalog names one that does not exist.
 
 ## Rules, and why
