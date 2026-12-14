@@ -1,13 +1,13 @@
 # @xeplr/backups
 
-Database and folder backups to S3 for any xeplr app that runs [`@xeplr/jobs`](https://www.npmjs.com/package/@xeplr/jobs). Each backup is a **job** on the app's Jobs page (`@xeplr/ui-jobs`), on its own schedule, with Run now and the run history the Jobs page already has:
+Database and folder backups to S3 or a Google Drive shared drive, for any xeplr app that runs [`@xeplr/jobs`](https://www.npmjs.com/package/@xeplr/jobs). Each backup is a **job** on the app's Jobs page (`@xeplr/ui-jobs`), on its own schedule, with Run now and the run history the Jobs page already has:
 
 | action | backs up |
 |---|---|
-| `backup-database` | Databases on a saved Postgres or MySQL server, one app's together. Each in turn: `pg_dump -Fc` / `mysqldump` → S3 → the local file deleted. |
-| `backup-folder` | Folders of **the app's own data folder** (`<XEPLR_DATA_DIR>/<app>/<company>/…`). Each in turn: `.tar.gz` → S3 → the local archive deleted. |
+| `backup-database` | Databases on a saved Postgres or MySQL server, one app's together. Each in turn: `pg_dump -Fc` / `mysqldump` → S3 or Drive → the local file deleted. |
+| `backup-folder` | Folders of **the app's own data folder** (`<XEPLR_DATA_DIR>/<app>/<company>/…`). Each in turn: `.tar.gz` → S3 or Drive → the local archive deleted. |
 
-One item failing does not stop the others; the run fails, naming each that did. The dumping, archiving and uploading are `@xeplr/actions`' built-ins (`db-dump`, `folder-archive`, `s3-upload`): programs run with argument lists, never a shell; the password only in the dump program's environment.
+One item failing does not stop the others; the run fails, naming each that did. The dumping, archiving and uploading are `@xeplr/actions`' built-ins (`db-dump`, `folder-archive`, `s3-upload`, `drive-upload`): programs run with argument lists, never a shell; the password only in the dump program's environment.
 
 ## The scope rule: an app backs up only its own files
 
@@ -15,7 +15,7 @@ One item failing does not stop the others; the run fails, naming each that did. 
 
 ## The logins
 
-A **database connection is a server login** (Postgres or MySQL: host, port, user, password); a job picks which databases on it, from a list read live from that server. An **S3 connection** is a bucket, its region, a folder (`backups` or inside it) and an access key.
+A **database connection is a server login** (Postgres or MySQL: host, port, user, password); a job picks which databases on it, from a list read live from that server. An **S3 connection** is a bucket, its region, a folder (`backups` or inside it) and an access key. A **Google Drive connection** is a folder in a shared drive (its link or id) and a service account's key file. A job's **Upload to** lists both kinds.
 
 They are saved on the **Backup connections** page (`ConnectionsPage` from `@xeplr/ui-monitor`, served by this package's router) in the app's own database (`backup_connections`), the secret encrypted with the app's `ENCRYPTION_KEY` (`@xeplr/utils`). A secret is never sent back to a browser and never in a job: a job holds the connection's id, and `resolveConnection` fills in the login only for the run, after the run's record is written. A connection a job still uses cannot be removed.
 
@@ -42,9 +42,24 @@ Where each goes:
 <folder>/<server>/<app>/folders/<folder>/<folder>-<UTC time>.tar.gz
 ```
 
+## Google Drive: a shared drive, a service account
+
+A Drive folder is flat, so the path above becomes the file's name: `<server>_<engine>_<database>_<file>`, `<server>_<app>_folders_<folder>_<file>`.
+
+**Only a folder in a shared drive (Google Workspace) works.** A service account has no storage of its own, so a folder in someone's My Drive refuses its files — Test says so before any backup runs. A personal Gmail account has no shared drives.
+
+Setting it up:
+
+1. Google Cloud → APIs & Services → Library → **Google Drive API** → Enable.
+2. IAM & Admin → Service accounts → create one (no roles) → Keys → Add key → **JSON**. The file downloads once.
+3. In Drive, open the shared drive → Manage members → add the service account's address (`…@….iam.gserviceaccount.com`) as **Content manager**.
+4. On the Backup connections page: Kind **Google Drive**, the folder's link, the key file. **Test** signs in and opens the folder, and says if it is in My Drive, not visible to the account, or read-only.
+
+**Old backups stay until someone deletes them.** Drive has no lifecycle rule like S3's, and the account can add files and nothing more is asked of it, so nothing here removes old files. Watch the shared drive's storage.
+
 ## Mounting it in an app
 
-Peers: `@xeplr/actions` (`^2.2.4` — the version with `db-dump`, `s3-upload` and `folder-archive`), `@xeplr/db`, `express`. For uploads also `@aws-sdk/client-s3` and `@aws-sdk/lib-storage` (`^3`). On the server: `pg_dump` (at least the Postgres server's version) and `mysqldump` for MySQL, and `tar`.
+Peers: `@xeplr/actions` (`^2.17.1` — the version with `db-dump`, `s3-upload`, `folder-archive` and `drive-upload`), `@xeplr/db`, `express`. For S3 uploads also `@aws-sdk/client-s3` and `@aws-sdk/lib-storage` (`^3`); Drive needs nothing more. On the server: `pg_dump` (at least the Postgres server's version) and `mysqldump` for MySQL, and `tar`.
 
 ```sh
 npm i @xeplr/backups @xeplr/jobs @aws-sdk/client-s3 @aws-sdk/lib-storage
@@ -114,26 +129,26 @@ Side-rail items by key: `Jobs` (`@xeplr/jobs`' menu row) and `Backup connections
 | export | |
 |---|---|
 | `register(jobs)` | Both actions on the app's `@xeplr/jobs` (after `init`). |
-| `resolveConnection(id, { field })` | For `jobs.init`: a connection id → its login, for the run; only of the kind the field asks for (`targetConnectionInfoId`: S3; otherwise a database server). |
+| `resolveConnection(id, { field })` | For `jobs.init`: a connection id → its login, for the run; only of the kind the field asks for (`targetConnectionInfoId`: S3 or Drive; otherwise a database server). |
 | `router({ requireApi, audit? })` | The Backup connections routes (below). |
 | `optionSources(base)` | `registerJobsUI`'s option sources for the actions' dropdowns. |
 | `migrationsDir`, `authMigrationsDir` | The table, and the permissions. |
 | `actions` | `{ backupDatabase, backupFolder }`, the action modules. |
-| `connections` | The saved logins: `all`, `get`, `add`, `edit`, `remove`, `resolve`, `databasesOn`, `test`, `checked`, `shown`. |
+| `connections` | The saved logins: `all`, `get`, `add`, `edit`, `remove`, `resolve`, `databasesOn`, `test`, `testDrive`, `checked`, `shown`, `TARGET_KINDS`. |
 | `catalog` | What `router()` serves, by group — mount the two together (see [Every route is registered](#every-route-is-registered)). |
 | `API` | The four api names the router checks. |
-| `databasesOf`, `foldersOf`, `keyFor` | What a job names, and where a backup goes. |
+| `databasesOf`, `foldersOf`, `keyFor`, `driveNameFor` | What a job names, and where a backup goes (S3 key, Drive file name). |
 
 ## Routes (`router()`)
 
 | route | |
 |---|---|
-| `GET /` | `{ dataArray }` — every connection, never its secret (`hasSecret`; S3: `accessKeyHint`). |
-| `POST /` | `{ name, kind, details, secret }` — add one. `kind`: `postgres`, `mysql`, `s3`. |
+| `GET /` | `{ dataArray }` — every connection, never its secret (`hasSecret`; S3: `accessKeyHint`; Drive: `serviceAccount`, the key's address). |
+| `POST /` | `{ name, kind, details, secret }` — add one. `kind`: `postgres`, `mysql`, `s3`, `drive` (`details: { folder }`, `secret: { key }` = the key file's text). |
 | `PATCH /:id` | The same; a blank secret keeps the stored one; the kind never changes. |
 | `DELETE /:id` | Remove it — `409`, naming the jobs, while a job uses it. |
-| `POST /:id/test` | `{ ok, message }` — a database server: connects and counts its databases. S3: the key can only write, so the first backup is the test. |
-| `GET /servers`, `/buckets` | The option lists for the jobs' dropdowns. |
+| `POST /:id/test` | `{ ok, message }` — a database server: connects and counts its databases. S3: the key can only write, so the first backup is the test. Drive: signs in and opens the folder (shared drive, may add files). |
+| `GET /servers`, `/buckets` | The option lists for the jobs' dropdowns (`/buckets`: S3 buckets and Drive folders). |
 | `GET /databases?connectionInfoId=` | That server's databases (its own system ones left out), each row with `connectionId` — `@xeplr/ui-jobs` filters a dependent list by it. |
 
 ### Every route is registered

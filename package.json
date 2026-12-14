@@ -1,7 +1,7 @@
 {
   "name": "@xeplr/backups",
   "version": "0.2.1",
-  "description": "Database and folder backups to S3 for xeplr apps — @xeplr/jobs actions, saved logins encrypted, a folder backup that never leaves the app's own data folder",
+  "description": "Database and folder backups to S3 or Google Drive for xeplr apps — @xeplr/jobs actions, saved logins encrypted, a folder backup that never leaves the app's own data folder",
   "main": "index.js",
   "files": [
     "index.js",
@@ -19,6 +19,7 @@
   "keywords": [
     "backup",
     "s3",
+    "google-drive",
     "pg_dump",
     "mysqldump",
     "jobs",
@@ -37,12 +38,12 @@
     "@xeplr/utils": "^1.0.11"
   },
   "peerDependencies": {
-    "@xeplr/actions": "^2.2.4",
+    "@xeplr/actions": "^2.17.1",
     "@xeplr/db": "^1.1.0",
     "express": "^4.0.0 || ^5.0.0"
   },
   "devDependencies": {
-    "@xeplr/actions": "^2.2.4",
+    "@xeplr/actions": "^2.18.0",
     "@xeplr/auth": "^1.9.0",
     "@xeplr/db": "^1.1.0",
     "express": "^5.2.0"

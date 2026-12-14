@@ -32,7 +32,7 @@ async function withFakeSteps(fn, failing) {
 
 test('the installed @xeplr/actions has every step these run (2.2.2 had none: every backup failed)', function() {
   var b = actions.builtins;
-  assert.deepStrictEqual([b.dbDump && b.dbDump.name, b.s3Upload && b.s3Upload.name, b.folderArchive && b.folderArchive.name], ['db-dump', 's3-upload', 'folder-archive']);
+  assert.deepStrictEqual([b.dbDump && b.dbDump.name, b.s3Upload && b.s3Upload.name, b.folderArchive && b.folderArchive.name, b.driveUpload && b.driveUpload.name], ['db-dump', 's3-upload', 'folder-archive', 'drive-upload']);
 });
 
 test('the forms: dropdowns and ticks, no logins; ids not required; what jobs fills in declared, hidden', function() {

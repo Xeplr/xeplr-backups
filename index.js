@@ -1,10 +1,11 @@
-// @xeplr/backups — database and folder backups to S3, for any xeplr app that
-// runs @xeplr/jobs. Each is a JOB on the app's Jobs page (@xeplr/ui-jobs):
+// @xeplr/backups — database and folder backups to S3 or a Google Drive shared
+// drive, for any xeplr app that runs @xeplr/jobs. Each is a JOB on the app's
+// Jobs page (@xeplr/ui-jobs):
 //
 //   backup-database   databases on a saved Postgres / MySQL server, one app's
-//                     together: pg_dump / mysqldump → S3 → the local file gone
+//                     together: pg_dump / mysqldump → S3 or Drive → the local file gone
 //   backup-folder     folders of the app's OWN data folder (XEPLR_DATA_DIR/<app>/…)
-//                     → .tar.gz → S3 → the local archive gone
+//                     → .tar.gz → S3 or Drive → the local archive gone
 //
 // The logins (a server's, a bucket's) are saved on the Backup connections page
 // (@xeplr/ui-monitor's ConnectionsPage, this package's router), encrypted with
@@ -30,10 +31,10 @@ var _jobs = null;
 async function resolveConnection(id, at) {
   var row = await connections.get(id);
   if (at && at.field === 'targetConnectionInfoId') {
-    if (row.kind !== 's3') throw new Error('"Upload to" must be an S3 connection; ' + row.name + ' is ' + row.kind);
+    if (connections.TARGET_KINDS.indexOf(row.kind) < 0) throw new Error('"Upload to" must be an S3 bucket or a Google Drive folder; ' + row.name + ' is ' + row.kind);
     return connections.resolve(id);
   }
-  if (connections.DATABASE_KINDS.indexOf(row.kind) < 0) throw new Error('"Database server" must be a Postgres or MySQL connection; ' + row.name + ' is S3');
+  if (connections.DATABASE_KINDS.indexOf(row.kind) < 0) throw new Error('"Database server" must be a Postgres or MySQL connection; ' + row.name + ' is ' + (row.kind === 'drive' ? 'a Google Drive folder' : 'S3'));
   // A server login: each database is the action's own input, not the login's.
   return connections.resolve(id);
 }
@@ -89,6 +90,7 @@ module.exports = {
   databasesOf: database.databasesOf,
   foldersOf: folders.foldersOf,
   keyFor: upload.keyFor,
+  driveNameFor: upload.driveNameFor,
   migrationsDir: path.join(__dirname, 'migrations'),
   authMigrationsDir: path.join(__dirname, 'migrations-auth')
 };
